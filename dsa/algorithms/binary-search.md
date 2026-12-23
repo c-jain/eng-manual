@@ -1,7 +1,7 @@
 ---
 Status: 🌳 Evergreen
-Created: 2026-10-03
-Last Updated: 2026-10-03
+Created: 2026-09-01
+Last Updated: 2026-12-23
 ---
 
 # Binary Search
@@ -649,10 +649,10 @@ func findMin(nums []int) int {
     left, right := 0, len(nums)-1
     for left < right {
         mid := left + (right-left)/2
-        if nums[mid] > nums[right] {
-            left = mid + 1
-        } else {
+        if nums[mid] <= nums[right] {
             right = mid
+        } else {
+            left = mid + 1
         }
     }
     return nums[left]
@@ -660,6 +660,8 @@ func findMin(nums []int) int {
 ```
 
 This is **Template C — the convergence template**. `right = len(nums)-1` is a real valid index (needed so `nums[right]` can be read as the comparison anchor), `left < right` exits when the window collapses to one index, and `right = mid` keeps `mid` as a live candidate so the minimum is never discarded.
+
+The `<=` condition reads naturally as "mid is at-or-below the right end, so it's still a candidate for the minimum, keep it." The equality case is actually unreachable inside the loop (with distinct values, `nums[mid] == nums[right]` only when `mid == right`, which means the window has already collapsed and the loop has exited), so `<` would work equivalently. Phrasing it as `<=` lets the same shape extend cleanly to LC 154 where equality *is* reachable.
 
 Comparing against `a[right]` instead of `a[left]` is also deliberate: with `a[left]`, a non-rotated array (already sorted) becomes a special case. Against `a[right]`, it just works.
 
@@ -930,7 +932,62 @@ func search(nums []int, target int) bool {
 The O(n) worst case comes from arrays like `[1,1,1,1,1]` where every step triggers the shrink-both-ends branch. Can't do better without extra assumptions — that's an information-theoretic limit, not a coding failure.
 </details>
 
-### 10. Find Peak Element — [#162 (Medium)](https://leetcode.com/problems/find-peak-element/)
+### 10. Find Minimum in Rotated Sorted Array II — [#154 (Hard)](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array-ii/)
+
+Same as LC 153 but the array may contain duplicates. Return the minimum element.
+
+<details>
+<summary>Brute Force</summary>
+
+Linear scan for the minimum. Time: O(n). Space: O(1).
+
+The waste: most of the time the convergence-template trick from LC 153 still works. Duplicates only block the comparison in one narrow configuration — `nums[mid] == nums[right]` — which can be side-stepped cheaply.
+</details>
+
+<details>
+<summary>Hint 1</summary>
+
+LC 153 compared `nums[mid]` with `nums[right]`. With duplicates, what happens when `nums[mid] == nums[right]`? Can you still tell which side the minimum is on?
+</details>
+
+<details>
+<summary>Hint 2</summary>
+
+No. `[10, 1, 10, 10, 10]` and `[10, 10, 10, 1, 10]` both produce `nums[mid] == nums[right]` at the first midpoint, but the minimum is on opposite sides. Think about LC 81's three-way-equal trick — can you apply the same idea here, peeling off the ambiguous case first and then falling back to the LC 153 logic?
+</details>
+
+<details>
+<summary>Solution (Go)</summary>
+
+```go
+// Time: O(log n) average, O(n) worst (all duplicates) | Space: O(1)
+func findMin(nums []int) int {
+    left, right := 0, len(nums)-1
+    for left < right {
+        mid := left + (right-left)/2
+        if nums[left] == nums[mid] && nums[mid] == nums[right] {
+            // All three equal: can't tell which side holds the minimum.
+            // Shrink both ends by one and retry.
+            left++
+            right--
+        } else if nums[mid] <= nums[right] {
+            right = mid
+        } else {
+            left = mid + 1
+        }
+    }
+    return nums[left]
+}
+```
+
+This is LC 153's solution with one extra branch peeled off the top. The all-three-equal shrink is structurally identical to LC 81's ambiguity resolution — the same technique applied in both directions (search-for-target and find-the-minimum), which is why the two duplicate variants feel like siblings.
+
+Why the `<=` fallback stays safe: when the all-three-equal branch doesn't fire, at least one of `nums[left] != nums[mid]` or `nums[mid] != nums[right]` holds. The dangerous `nums[mid] == nums[right]` ambiguity case (which LC 153 can't reach) is already peeled off by the first branch, so the `<=` comparison in the second branch correctly identifies `mid` as a candidate for the minimum.
+
+Same information-theoretic O(n) worst case as LC 81: on `[2, 2, 2, 2, 2]` every comparison returns all-equal, forcing the algorithm to peel elements one at a time.
+</details>
+
+### 11. Find Peak Element — [#162 (Medium)](https://leetcode.com/problems/find-peak-element/)
 
 Given an array where `nums[-1]` and `nums[n]` are treated as `-infinity`, find any index `i` such that `nums[i] > nums[i-1]` and `nums[i] > nums[i+1]`. Adjacent elements are guaranteed distinct.
 
@@ -976,7 +1033,7 @@ func findPeakElement(nums []int) int {
 The "predicate" here is `nums[mid] > nums[mid+1]` — false at the left of a peak and true at/after it. Not the FFFF...TTTT of a sorted array, but the same halving still isolates a valid index because the boundaries are `-inf`.
 </details>
 
-### 11. Find the Duplicate Number — [#287 (Medium)](https://leetcode.com/problems/find-the-duplicate-number/)
+### 12. Find the Duplicate Number — [#287 (Medium)](https://leetcode.com/problems/find-the-duplicate-number/)
 
 An array of `n+1` integers where each value is in `[1, n]`. Exactly one value is duplicated (possibly many times). Find it without modifying the array and in O(1) extra space.
 
@@ -1028,7 +1085,7 @@ func findDuplicate(nums []int) int {
 Answer-space binary search where the "space" is a value range and the predicate is a full array scan. Floyd's cycle detection gives O(n) for the same problem, but this is the natural binary-search phrasing.
 </details>
 
-### 12. Search a 2D Matrix II — [#240 (Medium)](https://leetcode.com/problems/search-a-2d-matrix-ii/)
+### 13. Search a 2D Matrix II — [#240 (Medium)](https://leetcode.com/problems/search-a-2d-matrix-ii/)
 
 Given an `m x n` matrix where each row is sorted left-to-right and each column is sorted top-to-bottom (but the flat row-major view is *not* globally sorted), determine whether `target` is present.
 
@@ -1079,7 +1136,7 @@ func searchMatrix(matrix [][]int, target int) bool {
 Included in a binary-search file specifically as a **counter-example**: strictly, this isn't binary search — it doesn't halve the space each step. It eliminates one row or one column per step, giving O(m+n). Forcing a log-based approach here (binary-search each row) gives O(m log n), which is worse for square matrices. Knowing when *not* to reach for binary search is part of knowing the pattern.
 </details>
 
-### 13. Split Array Largest Sum — [#410 (Hard)](https://leetcode.com/problems/split-array-largest-sum/)
+### 14. Split Array Largest Sum — [#410 (Hard)](https://leetcode.com/problems/split-array-largest-sum/)
 
 Given a non-negative integer array and an integer `k`, split the array into `k` non-empty contiguous subarrays such that the largest subarray sum is minimised. Return that minimised largest sum.
 
@@ -1143,7 +1200,7 @@ func splitArray(nums []int, k int) int {
 Structurally identical to Koko (#875) and Ship (#1011). Once you see the answer-space skeleton, all three feel like the same problem.
 </details>
 
-### 14. Median of Two Sorted Arrays — [#4 (Hard)](https://leetcode.com/problems/median-of-two-sorted-arrays/)
+### 15. Median of Two Sorted Arrays — [#4 (Hard)](https://leetcode.com/problems/median-of-two-sorted-arrays/)
 
 Given two sorted arrays `A` and `B`, return the median of the combined sorted array in O(log(min(m, n))) time.
 
